@@ -1,4 +1,4 @@
-
+mod editor;
 use std::fs::{self, File};
 use std::io::{self, Write};
 
@@ -52,30 +52,16 @@ fn create_note() {
     let filename = format!("{}.txt", title);
 
     // create_new prevents accidentally overwriting an existing note
-    let mut file = match File::options()
-        .write(true)
-        .create_new(true)
-        .open(&filename)
-    {
-        Ok(file) => file,
-        Err(e) => {
-            println!("Could not create note: {}", e);
-            return;
-        }
-    };
-
-    print!("Enter your note: ");
-    io::stdout().flush().unwrap();
-
-    let mut content = String::new();
-    io::stdin().read_line(&mut content).unwrap();
-
-    if let Err(e) = file.write_all(content.as_bytes()) {
-        println!("Failed to save note: {}", e);
+    if let Err(e) = File::options().write(true).create_new(true).open(&filename) {
+        println!("Could not create note: {}", e);
         return;
     }
 
-    println!("Note created successfully!");
+    // Open the new, empty note in the editor
+    match editor::edit_file(&filename) {
+        Ok(_) => println!("Note saved as {}", filename),
+        Err(e) => println!("Editor error: {}", e),
+    }
 }
 
 // List all existing notes
@@ -141,37 +127,8 @@ fn edit_note() {
 
     let filename = &notes[index];
 
-    // Read and display the existing note
-    let content = match fs::read_to_string(filename) {
-        Ok(content) => content,
-        Err(e) => {
-            println!("Could not open note: {}", e);
-            return;
-        }
-    };
-
-    println!("\n=== {} ===", filename);
-    println!("{}", content);
-
-    // Ask whether the user wants to edit
-    print!("\nWould you like to replace this note? (y/n): ");
-    io::stdout().flush().unwrap();
-
-    let mut answer = String::new();
-    io::stdin().read_line(&mut answer).unwrap();
-
-    if answer.trim().eq_ignore_ascii_case("y") {
-        print!("\nEnter the new note content: ");
-        io::stdout().flush().unwrap();
-
-        let mut new_content = String::new();
-        io::stdin().read_line(&mut new_content).unwrap();
-
-        match fs::write(filename, new_content) {
-            Ok(_) => println!("Note updated successfully!"),
-            Err(e) => println!("Failed to update note: {}", e),
-        }
-    } else {
-        println!("No changes made.");
+    match editor::edit_file(filename) {
+        Ok(_) => println!("Closed {}", filename),
+        Err(e) => println!("Editor error: {}", e),
     }
 }
